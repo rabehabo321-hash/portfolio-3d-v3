@@ -34,10 +34,18 @@
     camera.position.set(0, 1.5, 6.4);
     camera.lookAt(0, -0.2, 0);
 
-    var mint = 0x35b98b;
+    function tokens() {
+      var cs = getComputedStyle(document.documentElement);
+      return {
+        grid: (cs.getPropertyValue("--mint") || "#35b98b").trim(),
+        point: (cs.getPropertyValue("--mint-2") || "#7ee7bd").trim(),
+        bg: (cs.getPropertyValue("--bg") || "#0e1416").trim()
+      };
+    }
+    var tk = tokens();
 
     /* ---- floor grid ---- */
-    var grid = new THREE.GridHelper(40, 40, mint, mint);
+    var grid = new THREE.GridHelper(40, 40, tk.grid, tk.grid);
     grid.position.y = -1.9;
     grid.material.transparent = true;
     grid.material.opacity = 0.34;
@@ -48,7 +56,7 @@
     var geo = new THREE.IcosahedronGeometry(1.35, 1);
     var wire = new THREE.LineSegments(
       new THREE.WireframeGeometry(geo),
-      new THREE.LineBasicMaterial({ color: mint, transparent: true, opacity: 0.5 })
+      new THREE.LineBasicMaterial({ color: tk.grid, transparent: true, opacity: 0.55 })
     );
     wire.position.set(1.15, 1.35, -1.4);
     wire.scale.setScalar(0.95);
@@ -67,7 +75,7 @@
     var pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     var points = new THREE.Points(pGeo, new THREE.PointsMaterial({
-      color: 0x7ee7bd, size: narrow ? 0.05 : 0.045, transparent: true, opacity: 0.85,
+      color: tk.point, size: narrow ? 0.05 : 0.045, transparent: true, opacity: 0.85,
       sizeAttenuation: true, depthWrite: false
     }));
     scene.add(points);
@@ -125,5 +133,17 @@
       frame();
     }
     hero.classList.add("has-3d");
+
+    /* the page can switch theme; the stage follows it */
+    window.__rmStage = {
+      retheme: function () {
+        var t = tokens();
+        grid.material.color.set(t.grid);
+        wire.material.color.set(t.grid);
+        points.material.color.set(t.point);
+        scene.fog.color.set(t.bg);
+        renderer.render(scene, camera);
+      }
+    };
   }).catch(function () { /* the CSS poster stays */ });
 })();
