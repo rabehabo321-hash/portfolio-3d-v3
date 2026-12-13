@@ -62,6 +62,73 @@
     wire.scale.setScalar(0.95);
     scene.add(wire);
 
+    /* ---- lights: the stage was all unlit lines; a solid object needs them ---- */
+    var hemi = new THREE.HemisphereLight(0xcdeee0, 0x0b1113, 1.0);
+    scene.add(hemi);
+    var key = new THREE.DirectionalLight(0xffffff, 1.2);
+    key.position.set(2.4, 4.2, 3.6);
+    scene.add(key);
+    var rim = new THREE.PointLight(new THREE.Color(tk.point), 1.2, 14, 2);
+    rim.position.set(-2.4, 0.6, 2.4);
+    scene.add(rim);
+
+    /* ---- the robot: a small lit figure standing on the floor grid, in the gap
+       between the copy column and the portrait so it never sits under the name
+       or the photo. ?robot=0 renders the stage without it. ---- */
+    var robot = new THREE.Group();
+    var visor = null, chest = null, ring = null;
+    if (!/[?&]robot=0/.test(location.search) && !narrow) {
+      var metal = new THREE.MeshStandardMaterial({ color: 0xe7eff1, roughness: 0.4, metalness: 0.35 });
+      var darkm = new THREE.MeshStandardMaterial({ color: 0x1b2426, roughness: 0.55, metalness: 0.4 });
+      var glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(tk.point) });
+
+      var body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.56, 0.32), metal);
+      body.position.y = 0.42;
+      robot.add(body);
+
+      chest = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.02), glow);
+      chest.position.set(0, 0.46, 0.17);
+      robot.add(chest);
+
+      var head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.3, 0.3), metal);
+      head.position.y = 0.88;
+      robot.add(head);
+
+      visor = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.09, 0.02), glow);
+      visor.position.set(0, 0.9, 0.16);
+      robot.add(visor);
+
+      var ant = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.15, 6), darkm);
+      ant.position.y = 1.09;
+      robot.add(ant);
+      var tip = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), glow);
+      tip.position.y = 1.18;
+      robot.add(tip);
+
+      [-1, 1].forEach(function (sgn) {
+        var arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.12), metal);
+        arm.position.set(sgn * 0.33, 0.45, 0);
+        arm.rotation.z = sgn * 0.12;
+        robot.add(arm);
+        var hand = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 14), darkm);
+        hand.position.set(sgn * 0.37, 0.25, 0);
+        robot.add(hand);
+      });
+
+      ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.32, 0.006, 8, 64),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(tk.grid), transparent: true, opacity: 0.45 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.03;
+      robot.add(ring);
+
+      robot.position.set(0.34, -1.87, -0.6);
+      robot.scale.setScalar(0.7);
+      robot.rotation.y = -0.4;
+      scene.add(robot);
+    }
+
     /* ---- drifting points ---- */
     var COUNT = narrow ? 140 : 260;
     var pos = new Float32Array(COUNT * 3);
@@ -117,6 +184,12 @@
       wire.rotation.x = Math.sin(clock * 0.3) * 0.18;
       wire.position.y = 1.35 + Math.sin(clock * 0.7) * 0.07;
 
+      if (robot.parent) {
+        robot.position.y = -1.87 + Math.sin(clock * 1.4) * 0.03;
+        robot.rotation.y = -0.4 + Math.sin(clock * 0.45) * 0.2;
+        if (visor) visor.material.color.set(tk.point);
+      }
+
       var arr = pGeo.attributes.position.array;
       for (var k = 0; k < COUNT; k++) {
         arr[k * 3 + 1] += speed[k] * 0.004;
@@ -141,6 +214,9 @@
         grid.material.color.set(t.grid);
         wire.material.color.set(t.grid);
         points.material.color.set(t.point);
+        if (visor) { visor.material.color.set(t.point); chest.material.color.set(t.point); }
+        if (ring) ring.material.color.set(t.grid);
+        hemi.groundColor.set(t.bg);
         scene.fog.color.set(t.bg);
         renderer.render(scene, camera);
       }
